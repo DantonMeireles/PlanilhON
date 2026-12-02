@@ -13,7 +13,6 @@ Não precisa de instalação, servidor, banco de dados nem bibliotecas externas.
   - número: igual, maior, maior ou igual, menor, menor ou igual, entre;
   - data: igual, anterior, posterior, entre.
 - **Ordenação**: clique no título da coluna ou use o menu ▼.
-- **Duplo clique no fornecedor**: filtra a tabela pelo fornecedor clicado (coluna `FORNECEDOR`).
 - **Paginação**: 100, 250, 500 ou 1000 registros por página, para abrir arquivos grandes sem travar.
 - **Imprimir exibidos**: imprime todos os registros filtrados, não só a página atual.
 - **Exportar resultado**: baixa o resultado filtrado em CSV (`resultado_filtrado.csv`), pronto para abrir no Excel.
