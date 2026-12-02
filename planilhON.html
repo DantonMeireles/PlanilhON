@@ -1,0 +1,857 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PlanilhaON</title>
+
+<style>
+/* ===== VARIÁVEIS DE COR ===== */
+:root{
+  --green:#2563eb;
+  --green-dark:#1e3a8a;
+  --orange:#f59e0b;
+  --muted:#68736d;
+  --th-bg:linear-gradient(#1e40af,#1e3a8a); /* fundo do cabeçalho da tabela */
+  --logo-w:300px;                           /* largura da área do logo à direita */
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:Inter,"Segoe UI",Arial,sans-serif;background:#eef1ef;color:#222}
+
+/* ===== CABEÇALHO (fica fixo no topo) ===== */
+header{
+  position:sticky;top:0;z-index:40;
+  background:#fff;border-bottom:1px solid #d7ded9;
+  box-shadow:0 3px 12px rgba(0,0,0,.08);
+}
+.brand-header{
+  display:grid;grid-template-columns:1fr var(--logo-w);align-items:center;
+  min-height:102px;overflow:hidden;
+  background:linear-gradient(90deg,#1e3a8a calc(100% - var(--logo-w)),#0f172a 0);
+  border-bottom:5px solid var(--orange);
+}
+.brand-logo{height:88px;max-width:100%;object-fit:contain;justify-self:center}
+.brand-center{text-align:center;color:#fff;padding:8px 20px}
+.brand-center h1{margin:0;font-size:34px;line-height:1;font-weight:900;text-shadow:0 2px 3px rgba(0,0,0,.18)}
+.brand-center .sub{margin-top:10px;font-size:13px;color:#f1f5fd}
+.brand-center:after{ /* linha laranja decorativa abaixo do título */
+  content:"";display:block;height:4px;width:62%;margin:12px auto 0;border-radius:99px;
+  background:linear-gradient(90deg,transparent,var(--orange),transparent);
+}
+
+/* ===== BARRA DE FERRAMENTAS ===== */
+.toolbar{
+  display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 16px;
+  background:#fff;border-top:1px solid #f0f2f1;border-bottom:1px solid #e8ece9;
+}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  min-height:46px;padding:0 18px;border:1px solid #d7dfda;border-radius:8px;
+  background:#fff;color:var(--green-dark);font-weight:800;font-size:13px;
+  cursor:pointer;white-space:nowrap;
+}
+.btn:hover{background:#f5f8ff;border-color:#c3d0ec}
+.btn.green{background:linear-gradient(#2563eb,#1d4ed8);border-color:#1d4ed8;color:#fff}
+.btn.green:hover{background:#1e40af}
+.btn.orange{background:linear-gradient(#ef4444,#dc2626);border-color:#dc2626;color:#fff}
+.btn.orange:hover{background:#b91c1c}
+input[type=file]{display:none}
+.search{
+  flex:1;min-width:320px;height:46px;padding:0 16px;
+  border:1px solid #cbd5cf;border-radius:8px;font-size:14px;outline:none;
+}
+.search:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(37,99,235,.15)}
+
+/* ===== CONTADORES / STATUS ===== */
+.stats{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:0 16px 12px;background:#fff;border-bottom:1px solid #edf0ee}
+.stat{background:#f7f9f8;border:1px solid #dfe6e1;border-radius:999px;padding:7px 12px;color:#405047;font-size:11px}
+.stat b{color:var(--green-dark);font-size:12px}
+#fileName{margin-left:auto}
+.status{display:inline-flex;align-items:center;gap:6px;font-weight:700}
+.status.ok{color:#15803d}
+.status.loading{color:#8a5a00}
+.status.error{color:#b42318}
+.status-dot{width:8px;height:8px;border-radius:50%;background:currentColor}
+
+/* ===== TABELA ===== */
+main{padding:12px 14px 24px}
+.table-wrap{
+  background:#fff;border:1px solid #d7ded9;border-radius:12px;overflow:auto;
+  max-height:calc(100vh - 238px);box-shadow:0 8px 24px rgba(0,0,0,.06);
+  contain:layout paint;will-change:scroll-position; /* ajuda na performance do scroll */
+}
+.empty{padding:24px}
+table{border-collapse:separate;border-spacing:0;width:100%;min-width:100%}
+th,td{border-right:1px solid #dce4df;border-bottom:1px solid #dce4df;padding:8px 10px;white-space:nowrap;font-size:12px}
+th{ /* cabeçalho fixo ao rolar para baixo */
+  position:sticky;top:0;z-index:20;min-width:90px;
+  background:var(--th-bg);color:#fff;font-size:11px;font-weight:800;text-align:left;
+}
+td{background:#fff;color:#252525;height:38px}
+tbody tr:nth-child(even) td{background:#fafbfa}
+tbody tr:hover td{background:#eef4ff}
+/* primeira coluna fixa ao rolar para o lado (o cabeçalho dela fica acima de tudo) */
+td:first-child,th:first-child{position:sticky;left:0}
+td:first-child{z-index:10}
+th:first-child{z-index:30}
+/* largura sugerida de cada coluna (tabela tem 10 colunas) */
+th:nth-child(1),td:nth-child(1){width:8%}
+th:nth-child(2),td:nth-child(2){width:22%}
+th:nth-child(3),td:nth-child(3){width:13%}
+th:nth-child(9),td:nth-child(9),th:nth-child(8),td:nth-child(8){width:9%}
+th:nth-child(n+4):nth-child(-n+7),th:nth-child(10),td:nth-child(n+4):nth-child(-n+7),td:nth-child(10){width:8%}
+
+.th-title{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.th-title span{overflow:hidden;text-overflow:ellipsis}
+.filter-btn{
+  flex:0 0 auto;width:24px;height:24px;display:grid;place-items:center;
+  border:0;border-radius:4px;background:transparent;color:#fff;cursor:pointer;font-size:11px;
+}
+.filter-btn:hover{background:rgba(255,255,255,.15)}
+.filter-btn.active{background:var(--orange)} /* coluna com filtro aplicado */
+
+/* célula de fornecedor: duplo clique filtra */
+.dbl-filter-cell{cursor:pointer}
+.dbl-filter-cell:hover{background:#e0ebff!important;box-shadow:inset 4px 0 0 var(--green)}
+
+/* ===== PAGINAÇÃO (grudada no rodapé da tabela) ===== */
+.pager{
+  position:sticky;bottom:0;z-index:12;display:flex;align-items:center;justify-content:center;gap:12px;
+  padding:10px 12px;background:rgba(255,255,255,.96);border-top:1px solid #dfe6e1;font-size:11px;
+}
+.pager span{color:#536159}
+.pager button,.pager select{border:1px solid #cfd8d2;border-radius:6px;background:#fff;padding:7px 10px;font-size:11px;cursor:pointer}
+.pager button:hover:not(:disabled){background:#eaf1ff;border-color:#a9c1f0}
+.pager button:disabled{opacity:.45;cursor:not-allowed}
+
+/* ===== MENU DE FILTRO (estilo Excel) ===== */
+.filter-menu{
+  position:fixed;display:none;z-index:100;width:315px;max-height:530px;padding:10px;
+  background:#fff;border:1px solid #cfd8d2;border-radius:8px;box-shadow:0 16px 42px rgba(0,0,0,.2);
+}
+.filter-menu.show{display:block}
+.menu-head{padding:3px 3px 10px;margin-bottom:8px;border-bottom:1px solid #e2e7e4;font-size:13px;color:#24372d}
+.menu-section{border-top:1px solid #e6ebe8;margin-top:7px;padding-top:7px}
+.menu-label{color:#6a756f;font-size:11px;font-weight:800;margin-bottom:4px}
+.menu-option{
+  width:100%;display:flex;justify-content:space-between;align-items:center;
+  padding:7px 6px;border:0;border-radius:5px;background:#fff;color:#2a3d32;
+  text-align:left;cursor:pointer;font-size:11px;
+}
+.menu-option:hover{background:#eef3ff}
+.filter-menu input[type=text],.filter-menu input[type=number],.filter-menu input[type=date],.filter-menu select{
+  width:100%;padding:8px;margin-bottom:6px;border:1px solid #cfd8d2;border-radius:6px;background:#fff;font-size:11px;outline:none;
+}
+.search-row{display:flex;align-items:center;gap:6px;padding:0 7px;border:1px solid #cfd8d2;border-radius:6px;margin-bottom:7px}
+.search-row input{border:0!important;margin:0!important;padding:8px 2px!important}
+.mini-actions{display:flex;gap:5px;margin-bottom:7px}
+.mini-actions button{flex:1;padding:6px;border:1px solid #d2d9d5;border-radius:5px;background:#fff;cursor:pointer;font-size:10px}
+.mini-actions button:hover{background:#f1f5fd}
+.values{max-height:220px;overflow:auto}
+.val{display:flex;gap:8px;align-items:center;padding:5px 3px;border-radius:4px;font-size:11px}
+.val:hover{background:#f1f5fd}
+.val input{width:auto;margin:0}
+.muted{padding:10px 2px;color:var(--muted)}
+.menu-actions{display:flex;gap:6px;margin-top:9px}
+.menu-actions button{flex:1;padding:8px;border:1px solid #d0d7d3;border-radius:6px;background:#fff;cursor:pointer;font-size:11px;font-weight:700}
+.menu-actions .apply{background:var(--green);border-color:var(--green);color:#fff}
+
+/* barras de rolagem */
+.table-wrap::-webkit-scrollbar,.values::-webkit-scrollbar{width:10px;height:10px}
+.table-wrap::-webkit-scrollbar-thumb,.values::-webkit-scrollbar-thumb{background:#bdc9c1;border-radius:10px;border:2px solid #f4f6f5}
+.table-wrap::-webkit-scrollbar-track,.values::-webkit-scrollbar-track{background:#f4f6f5}
+
+/* ===== RESPONSIVO ===== */
+@media(max-width:1200px){table{min-width:1180px}}
+@media(max-width:1000px){
+  :root{--logo-w:180px}
+  .brand-header{min-height:90px}
+  .brand-logo{height:66px}
+  .brand-center h1{font-size:28px}
+}
+@media(max-width:760px){
+  main{padding:8px}
+  .table-wrap{border-radius:8px}
+}
+@media(max-width:720px){
+  :root{--logo-w:105px}
+  .brand-header{min-height:72px}
+  .brand-logo{height:48px}
+  .brand-center h1{font-size:20px}
+  .brand-center .sub{display:none}
+  .toolbar{padding:10px}
+  .search{order:5;min-width:100%}
+  .stats{padding:0 10px 10px}
+  .table-wrap{max-height:calc(100vh - 230px)}
+}
+
+/* ===== IMPRESSÃO DA PÁGINA (Ctrl+P) ===== */
+@media print{
+  body{background:#fff}
+  .toolbar,.stats,.filter-menu,.brand-logo,.brand-center .sub{display:none!important}
+  header{position:static;box-shadow:none;border:0}
+  .brand-header{display:block;background:#fff;min-height:0;border:0}
+  .brand-center{text-align:left;padding:0}
+  .brand-center h1{color:#000;font-size:18px;text-shadow:none}
+  .brand-center:after{display:none}
+  .table-wrap{max-height:none;overflow:visible}
+  table{min-width:0;border-collapse:collapse}
+  th,td{font-size:8px;padding:4px;border:1px solid #999;white-space:normal}
+  th{position:static;background:#eee!important;color:#000}
+  th:first-child,td:first-child{position:static}
+}
+</style>
+</head>
+
+<body>
+<header>
+  <div class="brand-header">
+    <div class="brand-center">
+      <h1>PlanilhaON</h1>
+      <div class="sub">Busque informações que precisa, dê dois cliques para filtrar e "Imprimir exibidos" para imprimir.</div>
+    </div>
+    <img src="" class="brand-logo" alt="">
+  </div>
+
+  <div class="toolbar">
+    <button id="reloadCsv" class="btn green">⟳ Atualizar CSV</button>
+    <label class="btn">📂 Arquivo local (CSV/XLSX)<input id="file" type="file" accept=".csv,.xlsx,.xlsm,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label>
+    <input id="search" class="search" placeholder="🔎 Pesquisar em todas as colunas...">
+    <button id="clear" class="btn orange">Limpar filtros</button>
+    <button id="export" class="btn green">⬇ Exportar resultado</button>
+    <button id="print" class="btn green">🖨 Imprimir exibidos</button>
+  </div>
+
+  <div class="stats">
+    <div class="stat status loading" id="autoStatus"><span class="status-dot"></span><span>Carregando CSV...</span></div>
+    <div class="stat">Registros: <b id="total">0</b></div>
+    <div class="stat">Exibidos: <b id="shown">0</b></div>
+    <div class="stat">Colunas: <b id="cols">0</b></div>
+    <div class="stat" id="fileName">Nenhum arquivo carregado</div>
+  </div>
+</header>
+
+<main><div id="tableWrap" class="table-wrap"><div class="empty">Carregue um arquivo CSV para começar.</div></div></main>
+<div id="menu" class="filter-menu"></div>
+
+<script>
+/* =====================================================================
+   CONFIGURAÇÃO
+   ===================================================================== */
+const CSV_URL = '';      // CSV carregado automaticamente (fica ao lado deste HTML)
+const PAGE_SIZES = [100, 250, 500, 1000]; // opções de "registros por página"
+
+// Colunas do CSV que NÃO aparecem na tela (para mostrar uma delas, basta apagar da lista)
+const HIDDEN_COLUMNS = new Set([
+  "DIGITO","TRIBUTACAO","QTDE IDEAL","LASTRO","TIPO FIL","DT PRECO IND","PRECO IND","CUSTO ULT ENT",
+  "QTD PED COMPRA","QTD PED FILIAL","CUSTO MEDIO","PERC RENT","QTD VENDA EMB1","TVIDA","FILIAL","BLOQ1",
+  "BLOQ9","PR.FIXO","PR.OBRIG","QTD PED NF AT","PRECO VENDA","GRUPO","SUBGRUPO","CLASSE","DATA GERACAO",
+  "COMPRADOR/SETOR","IDADE","COMPRADOR","DT ULT VND","DIAS S/VND"
+]);
+
+/* =====================================================================
+   ESTADO DA PÁGINA
+   ===================================================================== */
+let headers = [];                 // nomes das colunas exibidas
+let rows = [];                    // todas as linhas (cada linha é um array de textos)
+let filtered = [];                // linhas que passam na pesquisa + filtros
+let filters = {};                 // filtros por coluna: {índice: Set de valores} ou {typed:true, op, a, b}
+let sort = { index: -1, dir: 1 }; // coluna ordenada (-1 = nenhuma) e direção (1 = crescente, -1 = decrescente)
+let currentPage = 1;
+let pageSize = 250;
+
+/* =====================================================================
+   FUNÇÕES AUXILIARES
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+const tableWrap = $('tableWrap');
+const menu = $('menu');
+const collator = new Intl.Collator('pt-BR', { numeric: true, sensitivity: 'base' }); // ordena texto/número "naturalmente"
+const norm = s => String(s ?? '').toLocaleLowerCase('pt-BR');                         // minúsculas p/ comparar sem diferenciar caixa
+
+// Escapa caracteres especiais para inserir texto com segurança no HTML
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// Atualiza a "etiqueta" de status (kind: loading | ok | error)
+function setStatus(kind, msg) {
+  const s = $('autoStatus');
+  s.className = 'stat status ' + kind;
+  s.innerHTML = `<span class="status-dot"></span><span>${msg}</span>`;
+}
+
+// Converte texto em número, aceitando "1.234,56" e "1,234.56". Retorna null se não for número.
+function toNumber(v) {
+  let s = String(v ?? '').replace(/[^0-9,.-]/g, '');
+  if (!s) return null;
+  // O último separador (vírgula ou ponto) é o decimal; o outro é separador de milhar
+  if (s.lastIndexOf(',') > s.lastIndexOf('.')) s = s.replace(/\./g, '').replace(',', '.');
+  else s = s.replace(/,/g, '');
+  const n = Number(s);
+  return Number.isFinite(n) ? n : null;
+}
+
+// Converte "dd/mm/aaaa" (ou com . ou -) e "aaaa-mm-dd" em número comparável. Retorna null se não for data.
+function toDate(v) {
+  const s = String(v ?? '').trim();
+  let d, m, y, r;
+  if ((r = s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})$/))) {
+    [d, m, y] = [+r[1], +r[2], +r[3]];
+    if (y < 100) y += 2000;
+  } else if ((r = s.match(/^(\d{4})-(\d{2})-(\d{2})$/))) { // formato do <input type="date">
+    [y, m, d] = [+r[1], +r[2], +r[3]];
+  } else return null;
+  const t = new Date(y, m - 1, d).getTime();
+  return Number.isNaN(t) ? null : t;
+}
+
+// Descobre se uma coluna é de data, número ou texto olhando as 150 primeiras células preenchidas
+function columnType(i) {
+  const sample = rows.map(r => r[i]).filter(Boolean).slice(0, 150);
+  const mostly = test => sample.length > 0 && sample.filter(test).length / sample.length >= 0.75;
+  if (mostly(v => toDate(v) !== null)) return 'date';
+  if (mostly(v => toNumber(v) !== null)) return 'num';
+  return 'text';
+}
+
+// Valores únicos (ordenados) de uma coluna, usados na lista de checkboxes do filtro
+const unique = i => [...new Set(rows.map(r => r[i]))].sort(collator.compare);
+
+/* =====================================================================
+   LEITURA DO CSV
+   ===================================================================== */
+// Divide uma linha em células (separador ";"), respeitando textos entre aspas
+function splitLine(line) {
+  const cells = [];
+  let cur = '', inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (c === '"' && line[i + 1] === '"') { cur += '"'; i++; }        // "" vira uma aspa
+    else if (c === '"') inQuotes = !inQuotes;
+    else if (c === ';' && !inQuotes) { cells.push(cur.trim()); cur = ''; }
+    else cur += c;
+  }
+  cells.push(cur.trim());
+  return cells;
+}
+
+// Lê um texto CSV e entrega as linhas já separadas em células
+function parseCSV(text) {
+  const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter(l => l.trim() !== '');
+  loadTable(lines.map(splitLine));
+}
+
+// Recebe a tabela como matriz de textos (vinda do CSV ou do XLSX) e prepara os dados da tela
+function loadTable(matrix) {
+  matrix = matrix.filter(cells => cells.some(Boolean));          // ignora linhas totalmente vazias
+  if (!matrix.length) throw new Error('O arquivo está vazio.');
+
+  // Se a 1ª linha for só uma "CLASSIFICACAO:..." o cabeçalho de verdade é a linha seguinte
+  const start = matrix[0].join(';').toUpperCase().includes('CLASSIFICACAO:') ? 1 : 0;
+  if (!matrix[start]) throw new Error('Não encontrei o cabeçalho das colunas.');
+
+  const allHeaders = matrix[start].map(h => h || '');
+  while (allHeaders.length && !allHeaders[allHeaders.length - 1]) allHeaders.pop(); // tira colunas vazias no fim
+
+  // Índices das colunas que serão mantidas (as de HIDDEN_COLUMNS ficam de fora)
+  const keep = allHeaders.map((h, i) => HIDDEN_COLUMNS.has(h) ? -1 : i).filter(i => i >= 0);
+  headers = keep.map(i => allHeaders[i]);
+  rows = matrix.slice(start + 1)
+    .filter(cells => cells.some(Boolean))
+    .map(cells => keep.map(i => cells[i] || ''));                // só as colunas mantidas (preenche faltantes com '')
+
+  // Novo arquivo: zera filtros, ordenação e página
+  filters = {};
+  sort = { index: -1, dir: 1 };
+  currentPage = 1;
+}
+
+/* =====================================================================
+   LEITURA DE XLSX (sem biblioteca externa, funciona offline)
+   Um .xlsx é um .zip com arquivos XML dentro. Aqui abrimos o zip, lemos
+   a primeira planilha e devolvemos a mesma matriz de textos do CSV.
+   ===================================================================== */
+const parseXml = text => new DOMParser().parseFromString(text, 'application/xml');
+
+// Abre o .zip e devolve {nome_do_arquivo: texto} só dos XMLs que interessam
+async function unzip(buf) {
+  const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  const dec = new TextDecoder();
+  let end = buf.length - 22;                                         // procura o "fim do diretório central"
+  while (end >= 0 && dv.getUint32(end, true) !== 0x06054b50) end--;
+  if (end < 0) throw new Error('Este arquivo não é um .xlsx válido.');
+
+  const count = dv.getUint16(end + 10, true);                        // quantidade de arquivos no zip
+  let p = dv.getUint32(end + 16, true);                              // onde começa o diretório central
+  const out = {};
+  for (let n = 0; n < count && dv.getUint32(p, true) === 0x02014b50; n++) {
+    const method = dv.getUint16(p + 10, true), size = dv.getUint32(p + 20, true);
+    const nameLen = dv.getUint16(p + 28, true), extraLen = dv.getUint16(p + 30, true), commentLen = dv.getUint16(p + 32, true);
+    const local = dv.getUint32(p + 42, true);
+    const name = dec.decode(buf.subarray(p + 46, p + 46 + nameLen));
+    p += 46 + nameLen + extraLen + commentLen;
+
+    if (!/^xl\/(workbook\.xml|_rels\/workbook\.xml\.rels|sharedStrings\.xml|styles\.xml|worksheets\/[^/]+\.xml)$/.test(name)) continue;
+    const dataStart = local + 30 + dv.getUint16(local + 26, true) + dv.getUint16(local + 28, true);
+    const data = buf.subarray(dataStart, dataStart + size);
+    out[name] = method === 0
+      ? dec.decode(data)                                             // guardado sem compressão
+      : dec.decode(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+  }
+  return out;
+}
+
+// Descobre qual arquivo XML é a primeira planilha
+function firstSheetPath(files) {
+  try {
+    const rid = parseXml(files['xl/workbook.xml']).querySelector('sheet').getAttribute('r:id');
+    const rel = [...parseXml(files['xl/_rels/workbook.xml.rels']).querySelectorAll('Relationship')].find(r => r.getAttribute('Id') === rid);
+    const path = 'xl/' + rel.getAttribute('Target').replace(/^\/?(xl\/)?/, '');
+    if (files[path]) return path;
+  } catch (e) { /* cai no plano B abaixo */ }
+  return Object.keys(files).filter(n => n.startsWith('xl/worksheets/')).sort()[0];
+}
+
+// Lista (por número do estilo) quais formatos de célula são de data/hora
+function dateStyles(xml) {
+  const doc = parseXml(xml), custom = {};
+  doc.querySelectorAll('numFmts > numFmt').forEach(f => custom[f.getAttribute('numFmtId')] = f.getAttribute('formatCode'));
+  const isDateFormat = id => {
+    if ((id >= 14 && id <= 22) || (id >= 45 && id <= 47)) return true;          // formatos de data/hora embutidos no Excel
+    const code = custom[id];
+    return !!code && /[dmyhs]/i.test(code.replace(/"[^"]*"|\[[^\]]*\]|\\./g, '')); // formatos personalizados (dd/mm/aaaa etc.)
+  };
+  return [...doc.querySelectorAll('cellXfs > xf')].map(x => isDateFormat(+x.getAttribute('numFmtId')));
+}
+
+// O Excel guarda datas como número de dias desde 1900; converte para "dd/mm/aaaa" (e hora, se houver)
+function serialToText(n) {
+  const d = new Date(Math.round((n - 25569) * 86400000));
+  const p = x => String(x).padStart(2, '0');
+  const time = `${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
+  if (n < 1) return time;
+  const date = `${p(d.getUTCDate())}/${p(d.getUTCMonth() + 1)}/${d.getUTCFullYear()}`;
+  return n % 1 ? `${date} ${time}` : date;
+}
+
+// Lê a primeira planilha do arquivo e devolve a matriz de textos
+async function readXlsx(file) {
+  if (typeof DecompressionStream === 'undefined') throw new Error('Este navegador é muito antigo para ler .xlsx. Use o Chrome/Edge atualizado ou salve a planilha como CSV.');
+  const files = await unzip(new Uint8Array(await file.arrayBuffer()));
+  const sheetPath = firstSheetPath(files);
+  if (!sheetPath) throw new Error('Não encontrei nenhuma planilha dentro do arquivo.');
+
+  // Textos repetidos ficam numa tabela à parte (sharedStrings); as células só guardam o número do texto
+  const shared = files['xl/sharedStrings.xml']
+    ? [...parseXml(files['xl/sharedStrings.xml']).querySelectorAll('si')]
+        .map(si => [...si.querySelectorAll('t')].filter(t => !t.closest('rPh')).map(t => t.textContent).join(''))
+    : [];
+  const isDate = files['xl/styles.xml'] ? dateStyles(files['xl/styles.xml']) : [];
+
+  const matrix = [];
+  parseXml(files[sheetPath]).querySelectorAll('sheetData > row').forEach(rowEl => {
+    const cells = [];
+    let next = 0;
+    for (const c of rowEl.children) {
+      // coluna da célula a partir da referência ("C7" -> 2)
+      const ref = c.getAttribute('r');
+      let col = next;
+      if (ref) { col = 0; for (const ch of ref.replace(/\d+/g, '')) col = col * 26 + ch.charCodeAt(0) - 64; col--; }
+      next = col + 1;
+
+      const type = c.getAttribute('t');
+      const v = c.querySelector('v')?.textContent ?? '';
+      let val = v;
+      if (type === 's') val = shared[+v] ?? '';                                                 // texto compartilhado
+      else if (type === 'inlineStr') val = [...c.querySelectorAll('t')].map(t => t.textContent).join('');
+      else if (type === 'b') val = v === '1' ? 'VERDADEIRO' : 'FALSO';
+      else if (!type || type === 'n') {
+        if (v !== '' && isFinite(v)) {
+          const n = Number(v);
+          val = isDate[+c.getAttribute('s')] ? serialToText(n)                                   // data
+                                              : String(+n.toFixed(10)).replace('.', ',');        // número (vírgula decimal, como no CSV)
+        }
+      }
+      cells[col] = String(val).trim();
+    }
+    matrix.push(Array.from(cells, x => x ?? ''));
+  });
+  return matrix;
+}
+
+/* =====================================================================
+   FILTRAGEM, ORDENAÇÃO
+   ===================================================================== */
+const NUM_OPS = {
+  eq: (x, a) => x === a, neq: (x, a) => x !== a,
+  gt: (x, a) => x > a,   gte: (x, a) => x >= a,
+  lt: (x, a) => x < a,   lte: (x, a) => x <= a
+};
+const TEXT_OPS = {
+  contains: (x, a) => x.includes(a),   notcontains: (x, a) => !x.includes(a),
+  starts: (x, a) => x.startsWith(a),   ends: (x, a) => x.endsWith(a),
+  eq: (x, a) => x === a,               neq: (x, a) => x !== a
+};
+
+// Testa um valor contra um "filtro personalizado" (data, número ou texto)
+function matchTyped(value, f) {
+  if (f.isDate) {
+    const x = toDate(value), a = toDate(f.a), b = toDate(f.b);
+    if (x === null || a === null) return false;
+    if (f.op === 'between') return b !== null && x >= a && x <= b;
+    return { eq: x === a, before: x < a, after: x > a }[f.op];
+  }
+  const x = toNumber(value), a = toNumber(f.a), b = toNumber(f.b);
+  // Compara como número nas operações numéricas (ou em "igual/diferente" quando os dois lados são números)
+  const numeric = ['gt', 'gte', 'lt', 'lte', 'between'].includes(f.op) ||
+                  (x !== null && a !== null && ['eq', 'neq'].includes(f.op));
+  if (numeric) {
+    if (x === null || a === null) return false;
+    if (f.op === 'between') return b !== null && x >= a && x <= b;
+    return NUM_OPS[f.op](x, a);
+  }
+  return TEXT_OPS[f.op](norm(value), norm(f.a));
+}
+
+// Aplica pesquisa + filtros + ordenação e redesenha a tabela
+function apply(resetPage = true) {
+  if (resetPage) currentPage = 1;
+  const q = norm($('search').value.trim());
+  const active = Object.entries(filters);
+
+  filtered = rows.filter(r => {
+    if (q && !r.some(v => norm(v).includes(q))) return false;          // pesquisa geral (qualquer coluna)
+    return active.every(([i, f]) =>
+      f.typed ? matchTyped(r[i], f)                                    // filtro personalizado
+              : f.size === 0 || f.has(r[i]));                          // filtro por valores marcados
+  });
+
+  if (sort.index >= 0) filtered.sort((a, b) => collator.compare(a[sort.index], b[sort.index]) * sort.dir);
+  render();
+}
+
+/* =====================================================================
+   DESENHO DA TABELA (só a página atual, para ficar rápido)
+   ===================================================================== */
+function render() {
+  $('total').textContent = rows.length.toLocaleString('pt-BR');
+  $('shown').textContent = filtered.length.toLocaleString('pt-BR');
+  $('cols').textContent = headers.length;
+
+  if (!headers.length) {
+    tableWrap.innerHTML = '<div class="empty">Carregue um arquivo CSV para começar.</div>';
+    return;
+  }
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  currentPage = Math.min(currentPage, totalPages);
+  const pageRows = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+  const fornecedor = headers.findIndex(h => h.toUpperCase() === 'FORNECEDOR'); // coluna do duplo clique
+
+  // Cabeçalho: nome da coluna (+ seta de ordenação) e botão ▼ de filtro
+  const th = headers.map((name, i) => {
+    const f = filters[i];
+    const arrow = sort.index === i ? (sort.dir === 1 ? ' ↑' : ' ↓') : '';
+    return `<th><div class="th-title"><span>${esc(name)}${arrow}</span>` +
+           `<button class="filter-btn ${f && (f.typed || f.size) ? 'active' : ''}" data-col="${i}" title="Filtrar">▼</button></div></th>`;
+  }).join('');
+
+  // Corpo: células da coluna Fornecedor ganham a classe do duplo clique
+  const body = pageRows.map(r => '<tr>' + r.map((v, i) =>
+    i === fornecedor
+      ? `<td class="dbl-filter-cell" title="Dê dois cliques para filtrar por este fornecedor">${esc(v)}</td>`
+      : `<td>${esc(v)}</td>`).join('') + '</tr>').join('');
+
+  tableWrap.innerHTML = `<table><thead><tr>${th}</tr></thead><tbody>${body}</tbody></table>
+    <div class="pager">
+      <button data-go="-1" ${currentPage <= 1 ? 'disabled' : ''}>‹ Anterior</button>
+      <span>Página <b>${currentPage}</b> de <b>${totalPages}</b> · ${filtered.length.toLocaleString('pt-BR')} registros</span>
+      <select id="pageSize">${PAGE_SIZES.map(n => `<option value="${n}" ${n === pageSize ? 'selected' : ''}>${n} por página</option>`).join('')}</select>
+      <button data-go="1" ${currentPage >= totalPages ? 'disabled' : ''}>Próxima ›</button>
+    </div>`;
+}
+
+/* =====================================================================
+   EVENTOS DA TABELA (um único "ouvinte" no contêiner, que continua
+   valendo mesmo depois que a tabela é redesenhada)
+   ===================================================================== */
+tableWrap.addEventListener('click', e => {
+  const filterBtn = e.target.closest('.filter-btn');
+  if (filterBtn) return openMenu(+filterBtn.dataset.col, filterBtn);   // ▼ abre o menu de filtro
+
+  const go = e.target.closest('[data-go]');                            // botões Anterior / Próxima
+  if (go) {
+    currentPage += +go.dataset.go;
+    render();
+    tableWrap.scrollTop = 0;
+    return;
+  }
+
+  const th = e.target.closest('th');                                   // clique no título ordena a coluna
+  if (th) {
+    const i = [...th.parentNode.children].indexOf(th);
+    if (sort.index === i) sort.dir *= -1; else sort = { index: i, dir: 1 };
+    apply();
+  }
+});
+
+tableWrap.addEventListener('change', e => {                            // troca de "registros por página"
+  if (e.target.id !== 'pageSize') return;
+  pageSize = +e.target.value;
+  currentPage = 1;
+  render();
+  tableWrap.scrollTop = 0;
+});
+
+// Duplo clique num fornecedor: deixa só o filtro desse fornecedor
+tableWrap.addEventListener('dblclick', e => {
+  const td = e.target.closest('.dbl-filter-cell');
+  if (!td) return;
+  filters = { [td.cellIndex]: new Set([td.textContent]) };
+  $('search').value = '';
+  sort = { index: -1, dir: 1 };
+  apply();
+});
+
+/* =====================================================================
+   MENU DE FILTRO DA COLUNA (estilo Excel)
+   ===================================================================== */
+const hideMenu = () => menu.classList.remove('show');
+
+// Fecha o menu ao clicar fora dele
+document.addEventListener('click', e => {
+  if (!menu.contains(e.target) && !e.target.closest('.filter-btn')) hideMenu();
+});
+
+// Textos e tipos de campo de cada tipo de coluna
+const TYPES = {
+  date: { name: 'Data',   icon: '📅', input: 'date',   p1: 'Data',  p2: 'Data final' },
+  num:  { name: 'Número', icon: '🔢', input: 'number', p1: 'Valor', p2: 'Valor final' },
+  text: { name: 'Texto',  icon: '🔤', input: 'text',   p1: 'Texto', p2: 'Segundo valor' }
+};
+// Operadores disponíveis no filtro personalizado de cada tipo
+const OPERATORS = {
+  date: [['eq','É igual a'],['before','É anterior a'],['after','É posterior a'],['between','Está entre']],
+  num:  [['eq','É igual a'],['gt','É maior que'],['gte','É maior ou igual a'],['lt','É menor que'],['lte','É menor ou igual a'],['between','Está entre']],
+  text: [['contains','Contém'],['notcontains','Não contém'],['starts','Começa com'],['ends','Termina com'],['eq','É igual a'],['neq','É diferente de']]
+};
+
+// Posiciona o menu perto do botão ▼ sem sair da tela e o exibe
+function showMenuAt(btn) {
+  const r = btn.getBoundingClientRect();
+  menu.style.left = Math.min(r.left, innerWidth - 320) + 'px';
+  menu.style.top = Math.min(r.bottom + 5, innerHeight - 520) + 'px';
+  menu.classList.add('show');
+}
+
+// Menu principal: ordenar, filtro personalizado e lista de valores com checkbox
+function openMenu(col, btn) {
+  const values = unique(col);
+  const type = columnType(col);
+  const t = TYPES[type];
+  const current = filters[col];
+  const selected = new Set(current && !current.typed ? current : values); // sem filtro = tudo marcado
+
+  menu.innerHTML = `
+    <div class="menu-head"><b>${esc(headers[col])}</b></div>
+    <button class="menu-option" id="sortAsc">↑ Classificar do menor para o maior</button>
+    <button class="menu-option" id="sortDesc">↓ Classificar do maior para o menor</button>
+
+    <div class="menu-section">
+      <div class="menu-label">Filtros de ${t.name}</div>
+      <button class="menu-option" id="advancedFilter">${t.icon} Filtro personalizado <span>›</span></button>
+    </div>
+
+    <div class="menu-section">
+      <div class="search-row"><span>🔎</span><input type="text" id="valueSearch" placeholder="Pesquisar..."></div>
+      <div class="mini-actions">
+        <button id="selectAllVisible">☑ Selecionar tudo</button>
+        <button id="clearVisible">☐ Desmarcar tudo</button>
+      </div>
+      <div class="values" id="vals"></div>
+    </div>
+
+    <div class="menu-actions">
+      <button id="clearColumnFilter">Limpar filtro</button>
+      <button id="cancelFilter">Cancelar</button>
+      <button class="apply" id="applyExcel">OK</button>
+    </div>`;
+
+  // Valores que combinam com o texto digitado na busca do menu
+  const visibleValues = () => {
+    const q = norm($('valueSearch').value);
+    return values.filter(v => norm(v).includes(q));
+  };
+
+  // Desenha a lista de checkboxes
+  const draw = () => {
+    const list = visibleValues();
+    $('vals').innerHTML = list.length
+      ? list.map(v => `<label class="val"><input type="checkbox" value="${esc(v)}" ${selected.has(v) ? 'checked' : ''}> <span>${esc(v || '(vazio)')}</span></label>`).join('')
+      : '<div class="muted">Nenhum valor encontrado.</div>';
+  };
+  draw();
+
+  // Marcar/desmarcar um valor
+  $('vals').onchange = e => { e.target.checked ? selected.add(e.target.value) : selected.delete(e.target.value); };
+  $('valueSearch').oninput = draw;
+  $('selectAllVisible').onclick = () => { visibleValues().forEach(v => selected.add(v));    draw(); };
+  $('clearVisible').onclick     = () => { visibleValues().forEach(v => selected.delete(v)); draw(); };
+
+  $('sortAsc').onclick  = () => { sort = { index: col, dir: 1 };  hideMenu(); apply(); };
+  $('sortDesc').onclick = () => { sort = { index: col, dir: -1 }; hideMenu(); apply(); };
+  $('advancedFilter').onclick = () => openAdvancedFilter(col, btn, type);
+
+  $('clearColumnFilter').onclick = () => { delete filters[col]; hideMenu(); apply(); };
+  $('cancelFilter').onclick = hideMenu;
+  $('applyExcel').onclick = () => {
+    if (selected.size === values.length) delete filters[col]; // tudo marcado = sem filtro
+    else filters[col] = selected;
+    hideMenu();
+    apply();
+  };
+
+  showMenuAt(btn);
+}
+
+// Tela do "Filtro personalizado" (ex.: maior que, contém, entre datas...)
+function openAdvancedFilter(col, btn, type) {
+  const t = TYPES[type];
+  const current = filters[col] && filters[col].typed ? filters[col] : {};
+
+  menu.innerHTML = `
+    <div class="menu-head"><b>Filtro personalizado</b></div>
+    <div class="menu-label">${esc(headers[col])}</div>
+    <select id="op">${OPERATORS[type].map(([v, label]) => `<option value="${v}">${label}</option>`).join('')}</select>
+    <input id="v1" type="${t.input}" step="any" placeholder="${t.p1}" value="${esc(current.a || '')}">
+    <input id="v2" type="${t.input}" step="any" placeholder="${t.p2}" value="${esc(current.b || '')}">
+    <div class="menu-actions">
+      <button id="backFilter">‹ Voltar</button>
+      <button id="removeAdvanced">Limpar</button>
+      <button class="apply" id="applyAdvanced">Aplicar</button>
+    </div>`;
+
+  if (current.op) $('op').value = current.op;
+  // O 2º campo só aparece na opção "Está entre"
+  const toggleSecond = () => { $('v2').style.display = $('op').value === 'between' ? 'block' : 'none'; };
+  $('op').onchange = toggleSecond;
+  toggleSecond();
+
+  $('backFilter').onclick = () => openMenu(col, btn);
+  $('removeAdvanced').onclick = () => { delete filters[col]; hideMenu(); apply(); };
+  $('applyAdvanced').onclick = () => {
+    const a = $('v1').value;
+    if (!a) delete filters[col];
+    else filters[col] = { typed: true, isDate: type === 'date', op: $('op').value, a, b: $('v2').value };
+    hideMenu();
+    apply();
+  };
+}
+
+/* =====================================================================
+   CARREGAMENTO DO CSV
+   ===================================================================== */
+// Busca o CSV que está ao lado deste HTML (o "?t=" evita pegar uma versão antiga do cache)
+async function loadAutomaticCsv() {
+  try {
+    setStatus('loading', 'Carregando CSV...');
+    const response = await fetch(CSV_URL + '?t=' + Date.now(), { cache: 'no-store' });
+    if (!response.ok) throw new Error('Não foi possível localizar smg12.f365.csv ao lado do HTML.');
+    const text = await response.text();
+    if (!text.trim()) throw new Error('O CSV está vazio.');
+
+    parseCSV(text);
+    $('fileName').textContent = 'smg12.f365.csv';
+    apply();
+    setStatus('ok', 'CSV carregado automaticamente');
+  } catch (err) {
+    console.error(err);
+    setStatus('error', 'Carregamento automático indisponível');
+    tableWrap.innerHTML = `<div class="empty"><b>Não foi possível carregar o CSV automaticamente.</b><br><br>${esc(err.message)}<br><br>
+      Se você abriu o HTML com duplo clique, alguns navegadores bloqueiam a leitura automática de arquivos locais.
+      Abra por um servidor web estático ou use <b>CSV local</b>.</div>`;
+  }
+}
+
+$('reloadCsv').onclick = loadAutomaticCsv;
+loadAutomaticCsv(); // carrega assim que a página abre
+
+// Botão "Arquivo local": o usuário escolhe um .csv ou .xlsx do próprio computador
+$('file').onchange = async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  try {
+    setStatus('loading', 'Lendo arquivo...');
+    if (/\.xls[xm]$/i.test(f.name)) loadTable(await readXlsx(f));
+    else if (/\.xls$/i.test(f.name)) throw new Error('O formato .xls antigo não é suportado. Abra no Excel e salve como .xlsx ou .csv.');
+    else parseCSV(await f.text());
+    $('fileName').textContent = f.name;
+    apply();
+    setStatus('ok', 'Arquivo local carregado');
+  } catch (err) {
+    console.error(err);
+    setStatus('error', 'Erro ao ler o arquivo');
+    alert(err.message);
+  }
+  e.target.value = ''; // permite escolher o mesmo arquivo de novo
+};
+
+/* =====================================================================
+   BARRA DE FERRAMENTAS
+   ===================================================================== */
+// Pesquisa geral: espera 180 ms depois da última tecla para não travar enquanto digita
+let searchTimer;
+$('search').oninput = () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => apply(true), 180);
+};
+
+// Limpar filtros: zera pesquisa, filtros e ordenação
+$('clear').onclick = () => {
+  $('search').value = '';
+  filters = {};
+  sort = { index: -1, dir: 1 };
+  currentPage = 1;
+  apply(false);
+};
+
+// Imprimir exibidos: abre uma janela com TODOS os registros filtrados (não só a página atual) e imprime
+$('print').onclick = () => {
+  if (!headers.length || !filtered.length) return alert('Não há registros exibidos para imprimir.');
+
+  const thead = '<tr>' + headers.map(h => `<th>${esc(h)}</th>`).join('') + '</tr>';
+  const tbody = filtered.map(r => '<tr>' + r.map(v => `<td>${esc(v)}</td>`).join('') + '</tr>').join('');
+  const css = `<style>
+    body{font-family:Arial,sans-serif;margin:16px;color:#111}
+    h2{margin:0 0 10px;font-size:16px}
+    .meta{font-size:11px;margin-bottom:10px;color:#555}
+    table{width:100%;border-collapse:collapse}
+    th,td{border:1px solid #999;padding:4px;font-size:8px;text-align:left}
+    th{background:#eee}
+  </style>`;
+
+  const win = window.open('', '_blank');
+  win.document.write(`<html><head><title>Relatório filtrado</title>${css}</head><body>
+    <h2>PlanilhaON</h2>
+    <div class="meta">${filtered.length.toLocaleString('pt-BR')} registros exibidos</div>
+    <table><thead>${thead}</thead><tbody>${tbody}</tbody></table></body></html>`);
+  win.document.close();
+  win.focus();
+  setTimeout(() => win.print(), 250);
+};
+
+// Exportar resultado: baixa um CSV (separador ";", com BOM para o Excel abrir os acentos certo)
+$('export').onclick = () => {
+  if (!headers.length) return;
+  const cell = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const text = [headers, ...filtered].map(r => r.map(cell).join(';')).join('\r\n');
+
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\uFEFF' + text], { type: 'text/csv;charset=utf-8' }));
+  a.download = 'resultado_filtrado.csv';
+  a.click();
+  URL.revokeObjectURL(a.href);
+};
+</script>
+</body>
+</html>
