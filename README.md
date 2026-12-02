@@ -22,7 +22,7 @@ Não precisa de instalação, servidor, banco de dados nem bibliotecas externas.
 
 ## Como usar
 
-1. Baixe o arquivo `gerencial_1_1.html` (ou o nome que você deu a ele).
+1. Baixe o arquivo.
 2. Abra no navegador com duplo clique.
 3. Clique em **📂 Arquivo local (CSV/XLSX)** e escolha a planilha.
 
